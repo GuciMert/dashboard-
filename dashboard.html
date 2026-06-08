@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Meridian · Perioperative Intelligence</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --teal:#4FB7A8; --teal-d:#3C9C8E; --teal-soft:#E8F4F1;
+    --slate:#2F4858; --blue:#6FA8DC; --blue-soft:#EAF2FA;
+    --bg:#F7FAFC; --surface:#FFFFFF; --surface-2:#FBFDFE;
+    --line:#E4ECF2; --line-2:#D6E1EA;
+    --ok:#63C29A; --warn:#F2B35D; --crit:#E57373;
+    --ink:#263238; --ink-2:#4A5C68; --muted:#7E909C; --faint:#A7B5BF;
+    --sh-1:0 1px 2px rgba(47,72,88,.06);
+    --sh-2:0 1px 3px rgba(47,72,88,.07), 0 8px 24px -16px rgba(47,72,88,.28);
+    --sh-3:0 2px 6px rgba(47,72,88,.08), 0 18px 40px -22px rgba(47,72,88,.32);
+    --r:12px; --r-s:8px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{
+    font-family:'IBM Plex Sans',system-ui,sans-serif;
+    background:var(--bg); color:var(--ink);
+    -webkit-font-smoothing:antialiased; font-size:14px; line-height:1.5;
+  }
+  .mono{font-family:'IBM Plex Mono',monospace;font-variant-numeric:tabular-nums}
+  button{font-family:inherit}
+
+  /* ============ APP SHELL ============ */
+  .app{display:grid;grid-template-columns:232px 1fr;min-height:100vh}
+
+  /* ---- LEFT NAV ---- */
+  .nav{
+    background:var(--surface);border-right:1px solid var(--line);
+    display:flex;flex-direction:column;padding:20px 14px;gap:24px;position:sticky;top:0;height:100vh
+  }
+  .wordmark{display:flex;align-items:center;gap:11px;padding:4px 8px}
+  .mark{width:34px;height:34px;border-radius:9px;background:linear-gradient(150deg,var(--teal),var(--teal-d));display:grid;place-items:center;box-shadow:0 4px 12px -4px rgba(79,183,168,.6)}
+  .mark svg{width:19px;height:19px}
+  .wordmark .wm-t{font-weight:700;font-size:15px;letter-spacing:.2px;line-height:1.1}
+  .wordmark .wm-s{font-size:10px;color:var(--muted);letter-spacing:.6px;text-transform:uppercase}
+  .nav-sec{font-size:10px;letter-spacing:.7px;text-transform:uppercase;color:var(--faint);padding:0 10px 4px;font-weight:600}
+  .nav-list{display:flex;flex-direction:column;gap:2px}
+  .nav-item{
+    display:flex;align-items:center;gap:11px;padding:9px 11px;border-radius:var(--r-s);
+    color:var(--ink-2);font-size:13.5px;font-weight:500;cursor:pointer;border:0;background:transparent;width:100%;text-align:left;transition:.14s
+  }
+  .nav-item svg{width:17px;height:17px;flex:none;stroke:var(--muted)}
+  .nav-item:hover{background:var(--surface-2);color:var(--ink)}
+  .nav-item.on{background:var(--teal-soft);color:var(--teal-d);font-weight:600}
+  .nav-item.on svg{stroke:var(--teal-d)}
+  .nav-item .nbadge{margin-left:auto;font-size:11px;font-weight:600;background:var(--crit);color:#fff;border-radius:20px;min-width:18px;height:18px;display:grid;place-items:center;padding:0 5px}
+  .nav-foot{margin-top:auto;display:flex;flex-direction:column;gap:12px}
+  .who{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:var(--r-s);border:1px solid var(--line)}
+  .av{width:30px;height:30px;border-radius:50%;background:var(--slate);color:#fff;display:grid;place-items:center;font-size:12px;font-weight:600;flex:none}
+  .who .wn{font-size:12.5px;font-weight:600;line-height:1.2}
+  .who .wr{font-size:11px;color:var(--muted)}
+  .org{font-size:10.5px;color:var(--faint);padding:0 10px;line-height:1.4}
+
+  /* ---- MAIN ---- */
+  .main{display:flex;flex-direction:column;min-width:0}
+  .topbar{
+    background:rgba(247,250,252,.86);backdrop-filter:saturate(140%) blur(8px);
+    border-bottom:1px solid var(--line);padding:14px 28px;display:flex;align-items:center;gap:18px;position:sticky;top:0;z-index:40
+  }
+  .pagetitle h1{margin:0;font-size:18px;font-weight:700;letter-spacing:-.1px}
+  .pagetitle .crumb{font-size:12px;color:var(--muted);margin-top:1px}
+  .tb-grow{flex:1}
+  .search{display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-s);padding:8px 12px;width:210px;color:var(--muted)}
+  .search svg{width:15px;height:15px;flex:none}
+  .search input{border:0;outline:0;font-family:inherit;font-size:13px;color:var(--ink);background:transparent;width:100%}
+  .clock{font-size:12.5px;color:var(--ink-2);display:flex;flex-direction:column;align-items:flex-end;line-height:1.25}
+  .clock .cd{font-size:11px;color:var(--muted)}
+
+  .seg{display:flex;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-s);padding:3px}
+  .seg button{border:0;background:transparent;color:var(--muted);font-weight:600;font-size:12.5px;padding:6px 13px;border-radius:6px;cursor:pointer;display:flex;align-items:center;gap:6px;transition:.14s}
+  .seg button.on{background:var(--slate);color:#fff}
+  .seg button:not(.on):hover{color:var(--ink)}
+
+  .icon-btn{position:relative;width:38px;height:38px;border-radius:var(--r-s);border:1px solid var(--line);background:var(--surface);display:grid;place-items:center;cursor:pointer;transition:.14s}
+  .icon-btn:hover{border-color:var(--line-2)}
+  .icon-btn svg{width:17px;height:17px;stroke:var(--ink-2)}
+  .bell-badge{position:absolute;top:-5px;right:-5px;background:var(--crit);color:#fff;font-size:10px;font-weight:700;border-radius:20px;min-width:17px;height:17px;display:grid;place-items:center;padding:0 4px;border:2px solid var(--bg)}
+
+  .live{display:flex;align-items:center;gap:9px;border:1px solid var(--line);background:var(--surface);border-radius:var(--r-s);padding:8px 13px;cursor:pointer;color:var(--ink-2);font-weight:600;font-size:12.5px;transition:.14s}
+  .live:hover{border-color:var(--line-2)}
+  .live.on{border-color:var(--teal);color:var(--teal-d);background:var(--teal-soft)}
+  .ldot{width:8px;height:8px;border-radius:50%;background:var(--faint);transition:.2s}
+  .live.on .ldot{background:var(--teal);animation:soft 2s infinite}
+  @keyframes soft{0%,100%{opacity:1}50%{opacity:.35}}
+
+  /* notifications popover */
+  .pop{position:absolute;top:54px;right:28px;width:320px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh-3);z-index:60;overflow:hidden;display:none}
+  .pop.show{display:block}
+  .pop-h{padding:12px 15px;border-bottom:1px solid var(--line);font-weight:600;font-size:13px;display:flex;align-items:center}
+  .pop-h span{margin-left:auto;font-size:11px;color:var(--muted);font-weight:500}
+  .pop-row{display:flex;gap:11px;padding:11px 15px;border-bottom:1px solid var(--line);cursor:pointer;transition:.12s}
+  .pop-row:last-child{border-bottom:0}
+  .pop-row:hover{background:var(--surface-2)}
+  .pdot{width:8px;height:8px;border-radius:50%;margin-top:6px;flex:none}
+  .pop-row .pt{font-size:12.5px;font-weight:600}
+  .pop-row .ps{font-size:11.5px;color:var(--muted)}
+  .pop-row .ptime{margin-left:auto;font-size:11px;color:var(--faint)}
+
+  .content{padding:24px 28px 40px;display:flex;flex-direction:column;gap:24px;max-width:1480px;width:100%}
+
+  /* ---- KPI ---- */
+  .kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:16px}
+  .kpi{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;box-shadow:var(--sh-1)}
+  .kpi .kt{font-size:11.5px;color:var(--muted);font-weight:500;display:flex;align-items:center;gap:7px}
+  .kpi .ki{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;flex:none}
+  .kpi .ki svg{width:15px;height:15px}
+  .kpi .kv{font-size:27px;font-weight:600;margin-top:9px;letter-spacing:-.5px;display:flex;align-items:baseline;gap:6px}
+  .kpi .kv small{font-size:13px;color:var(--muted);font-weight:500}
+  .kpi .kd{font-size:11.5px;margin-top:2px;color:var(--muted)}
+  .kpi .kd b{font-weight:600}
+
+  /* ---- GRID ---- */
+  .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:24px;align-items:start}
+  .stack{display:flex;flex-direction:column;gap:24px;min-width:0}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh-2)}
+  .card-h{display:flex;align-items:center;gap:11px;padding:16px 20px;border-bottom:1px solid var(--line)}
+  .card-h h2{margin:0;font-size:14px;font-weight:600}
+  .card-h .chip-tag{font-size:10px;letter-spacing:.4px;text-transform:uppercase;color:var(--teal-d);background:var(--teal-soft);border-radius:5px;padding:3px 8px;font-weight:600}
+  .card-h .h-note{margin-left:auto;font-size:11.5px;color:var(--muted)}
+
+  /* ---- WORKFLOW BOARD (C) ---- */
+  #board{position:relative;padding:12px;transition:height .35s ease}
+  .prow{position:absolute;left:12px;right:12px;height:88px;transition:transform .6s cubic-bezier(.22,.61,.36,1);will-change:transform}
+  .pcard{
+    height:100%;display:grid;grid-template-columns:28px 4px 1fr auto;gap:14px;align-items:center;
+    border:1px solid var(--line);border-radius:10px;background:var(--surface);padding:0 16px 0 10px;cursor:pointer;transition:.15s
+  }
+  .pcard:hover{border-color:var(--line-2);box-shadow:var(--sh-1)}
+  .prow.sel .pcard{border-color:var(--teal);box-shadow:0 0 0 1px var(--teal),0 6px 18px -10px rgba(79,183,168,.7)}
+  .rk{font-size:15px;font-weight:600;color:var(--faint);text-align:center}
+  .prow.sel .rk{color:var(--teal-d)}
+  .tierbar{width:4px;height:54px;border-radius:3px;align-self:center}
+  .pmid{min-width:0}
+  .l1{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+  .bed{font-weight:600;font-size:14px}
+  .enc{font-size:11.5px;color:var(--muted)}
+  .agechip{font-size:11px;color:var(--ink-2);background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:1px 7px}
+  .urg{font-size:9.5px;letter-spacing:.4px;text-transform:uppercase;color:var(--crit);background:#FCEcec;border-radius:5px;padding:2px 7px;font-weight:600}
+  .l2{display:flex;align-items:center;gap:10px;margin-top:6px}
+  .topact{font-size:12.5px;font-weight:600}
+  .vmini{display:flex;gap:11px;font-size:11.5px;color:var(--muted)}
+  .vmini b{color:var(--ink-2);font-weight:600}
+  .vmini .bad b{color:var(--crit)} .vmini .wn b{color:var(--warn)}
+  .pright{display:flex;align-items:center;gap:16px}
+  .trend{font-size:12px;width:16px;text-align:center}
+  .trend.up{color:var(--crit)} .trend.dn{color:var(--ok)} .trend.fl{color:var(--faint)}
+  .acu{text-align:right;min-width:66px}
+  .acu .num{font-size:24px;font-weight:600;line-height:1;letter-spacing:-.5px}
+  .acu .tier{font-size:10px;letter-spacing:.4px;text-transform:uppercase;font-weight:600;margin-top:3px}
+
+  .sim{display:flex;gap:10px;flex-wrap:wrap;padding:14px 16px;border-top:1px solid var(--line);align-items:center}
+  .sim .sim-lab{font-size:11.5px;color:var(--muted);margin-right:2px}
+  .sim button{font-size:12px;font-weight:600;border-radius:var(--r-s);padding:8px 12px;cursor:pointer;border:1px solid var(--line);background:var(--surface);color:var(--ink-2);transition:.14s}
+  .sim button:hover{border-color:var(--line-2);color:var(--ink)}
+  .sim .bleed:hover{border-color:var(--crit);color:var(--crit);background:#FDF3F3}
+  .sim .desat:hover{border-color:var(--warn);color:#B9803A;background:#FDF7EE}
+
+  /* ---- AUDIT (B) ---- */
+  .audit-h{cursor:pointer}
+  .chev{margin-left:auto;color:var(--muted);transition:.25s;font-size:12px}
+  .chev.open{transform:rotate(180deg)}
+  #auditBody{display:none}
+  #auditBody.show{display:block}
+  .audit-tools{display:flex;justify-content:flex-end;padding:10px 16px 4px}
+  .mini-btn{font-size:11.5px;font-weight:600;color:var(--muted);background:transparent;border:1px solid var(--line);border-radius:6px;padding:5px 10px;cursor:pointer;transition:.14s}
+  .mini-btn:hover{color:var(--ink);border-color:var(--line-2)}
+  #auditLog{max-height:240px;overflow:auto;padding:0 8px 8px}
+  .log-empty{color:var(--faint);font-size:12.5px;padding:24px;text-align:center}
+  .log-row{display:grid;grid-template-columns:28px 1fr auto;gap:11px;align-items:center;padding:11px 8px;border-bottom:1px solid var(--line)}
+  .log-row:last-child{border-bottom:0}
+  .lic{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;font-size:12px;font-weight:700}
+  .lic.acc{background:#EAF6F0;color:var(--ok)} .lic.rej{background:#FCEcec;color:var(--crit)}
+  .ltx{font-size:12.5px;color:var(--ink-2)} .ltx b{color:var(--ink);font-weight:600}
+  .ltx .lpid{color:var(--muted);font-size:11px}
+  .ltime{font-size:11px;color:var(--faint)}
+
+  /* ---- DETAIL ---- */
+  .dhead{padding:18px 20px;border-bottom:1px solid var(--line)}
+  .dh-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .pname{font-size:18px;font-weight:700;letter-spacing:-.2px}
+  .penc{font-size:12.5px;color:var(--muted)}
+  .acu-pill{margin-left:auto;display:flex;align-items:center;gap:9px;border-radius:10px;padding:7px 14px;font-weight:600;font-size:13px}
+  .acu-pill .mono{font-size:19px}
+  .acu-pill .risk-lab{font-size:10px;text-transform:uppercase;letter-spacing:.4px;opacity:.85}
+  .meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .chip{font-size:11.5px;color:var(--ink-2);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:3px 9px}
+  .chip b{color:var(--ink);font-weight:600}
+  .chip.al{color:#B5524F;background:#FCF2F1;border-color:#F3D9D7}
+
+  .vitals{display:grid;grid-template-columns:repeat(4,1fr);background:var(--surface);border-bottom:1px solid var(--line)}
+  .vit{padding:13px 16px;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+  .vit:nth-child(4n){border-right:0}
+  .vit .vk{font-size:10.5px;letter-spacing:.3px;text-transform:uppercase;color:var(--muted)}
+  .vit .vv{font-size:18px;font-weight:600;margin-top:3px}
+  .vit .vu{font-size:10.5px;color:var(--faint);font-weight:400;margin-left:3px}
+  .vit.bad .vv{color:var(--crit)} .vit.warn .vv{color:#C58A3D}
+  .vit.bad{background:#FDF6F6} .vit.warn{background:#FDFAF3}
+
+  /* acuity trend chart */
+  .trend-card{padding:16px 20px;border-bottom:1px solid var(--line)}
+  .tc-h{display:flex;align-items:baseline;gap:10px;margin-bottom:10px}
+  .tc-h .tt{font-size:12.5px;font-weight:600}
+  .tc-h .ts{font-size:11px;color:var(--muted)}
+  .tc-h .now{margin-left:auto;font-size:11px;color:var(--muted)}
+  .chart{width:100%;height:118px;display:block}
+
+  .acts{padding:16px 20px;display:flex;flex-direction:column;gap:12px}
+  .prov{font-size:11.5px;color:var(--muted);display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+  .legend{display:flex;gap:13px;margin-left:auto}
+  .legend span{display:flex;align-items:center;gap:5px}
+  .ndot{width:9px;height:9px;border-radius:3px;display:inline-block}
+  .nd-ehr{background:var(--blue)} .nd-or{background:var(--teal)}
+
+  .act{border:1px solid var(--line);border-radius:10px;overflow:hidden;transition:.15s}
+  .act.r1{border-color:var(--line-2);box-shadow:var(--sh-1)}
+  .arow{display:grid;grid-template-columns:26px 1fr 110px;gap:14px;align-items:center;padding:13px 15px}
+  .arank{font-size:16px;font-weight:600;color:var(--faint);text-align:center}
+  .act.r1 .arank{color:var(--teal-d)}
+  .aname{font-weight:600;font-size:14px;display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+  .nbadge{font-size:9.5px;letter-spacing:.3px;text-transform:uppercase;border-radius:5px;padding:2px 7px;font-weight:600}
+  .nb-ehr{color:#4276A8;background:var(--blue-soft)}
+  .nb-or{color:var(--teal-d);background:var(--teal-soft)}
+  .nb-both{color:var(--slate);background:#EDF1F4}
+  .asub{font-size:11.5px;color:var(--muted);margin-top:4px}
+  .conf{text-align:right}
+  .conf .cv{font-size:18px;font-weight:600}
+  .conf .cl{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.3px}
+  .pbar{height:5px;border-radius:4px;background:var(--bg);overflow:hidden;margin:0 15px}
+  .pbar>i{display:block;height:100%;border-radius:4px;transition:width .5s ease}
+  .why{max-height:0;overflow:hidden;transition:max-height .28s ease}
+  .why.open{max-height:260px}
+  .why-in{margin:0 15px 13px;padding:11px 13px;background:var(--surface-2);border:1px solid var(--line);border-left:3px solid var(--teal);border-radius:0 8px 8px 0}
+  .why-t{font-size:10.5px;letter-spacing:.4px;text-transform:uppercase;color:var(--teal-d);font-weight:600;margin-bottom:8px}
+  .why ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:7px}
+  .why li{display:flex;align-items:center;gap:9px;font-size:12.5px;color:var(--ink-2)}
+  .why li .wc{margin-left:auto;font-size:11px;color:var(--muted)}
+  .arow2{display:flex;align-items:center;gap:9px;padding:0 15px 13px}
+  .whytog{font-size:12px;font-weight:600;color:var(--teal-d);background:transparent;border:0;cursor:pointer;padding:5px 0;display:flex;align-items:center;gap:5px}
+  .btn{font-size:12px;font-weight:600;border-radius:var(--r-s);padding:7px 13px;cursor:pointer;border:1px solid var(--line);background:var(--surface);color:var(--ink-2);transition:.14s}
+  .btn.acc:hover,.btn.acc.on{border-color:var(--ok);background:var(--ok);color:#fff}
+  .btn.rej:hover,.btn.rej.on{border-color:var(--crit);background:var(--crit);color:#fff}
+  .dstat{margin-left:auto;font-size:11.5px;font-weight:600}
+  .dstat.acc{color:var(--ok)} .dstat.rej{color:var(--crit)}
+
+  /* nurse */
+  .ntask{display:grid;grid-template-columns:38px 1fr auto;gap:13px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:14px 15px}
+  .ntask.do{border-left:4px solid var(--crit)} .ntask.cons{border-left:4px solid var(--warn)}
+  .nrk{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;font-weight:600;font-size:15px;background:var(--bg);color:var(--ink-2)}
+  .ntask .nn{font-weight:600;font-size:14px}
+  .ntask .ns{font-size:11.5px;color:var(--muted);margin-top:2px}
+  .pill{font-size:11px;font-weight:700;letter-spacing:.4px;border-radius:7px;padding:5px 11px}
+  .pill.do{background:#FCEcec;color:var(--crit)} .pill.cons{background:#FDF7EE;color:#C58A3D}
+
+  /* doctor note */
+  .note{margin:0 20px 18px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2);padding:14px 16px}
+  .note-h{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--muted);font-weight:600;margin-bottom:8px}
+  .note-h svg{width:14px;height:14px;stroke:var(--muted)}
+  .note-h .nt{margin-left:auto;font-weight:500}
+  .note-b{font-size:13px;color:var(--ink-2);line-height:1.55}
+  .note-b .sig{display:block;margin-top:8px;color:var(--muted);font-size:11.5px}
+
+  .empty{padding:70px 24px;text-align:center;color:var(--faint)}
+  .empty svg{width:42px;height:42px;stroke:var(--faint);margin-bottom:12px}
+
+  footer{font-size:11.5px;color:var(--muted);line-height:1.65;border-top:1px solid var(--line);padding-top:16px}
+  footer b{color:var(--ink-2);font-weight:600}
+
+  /* views */
+  .view{display:flex;flex-direction:column;gap:24px}
+  .card-body{padding:18px 20px}
+  .grid-ana{grid-template-columns:1.3fr 1fr}
+  .ana-note{font-size:12.5px;color:var(--ink-2);line-height:1.55;margin-bottom:14px}
+
+  /* tables */
+  .tbl-wrap{overflow:auto}
+  .tbl{width:100%;border-collapse:collapse;font-size:13px}
+  .tbl thead th{text-align:left;font-size:10.5px;letter-spacing:.4px;text-transform:uppercase;color:var(--muted);font-weight:600;padding:12px 16px;border-bottom:1px solid var(--line);background:var(--surface-2);position:sticky;top:0}
+  .tbl tbody td{padding:13px 16px;border-bottom:1px solid var(--line);color:var(--ink-2)}
+  .tbl tbody tr{cursor:pointer;transition:.12s}
+  .tbl tbody tr:hover{background:var(--surface-2)}
+  .tbl tbody tr:last-child td{border-bottom:0}
+  .tbl .t-bed{font-weight:600;color:var(--ink)}
+  .tbl .t-num{font-family:'IBM Plex Mono',monospace;font-variant-numeric:tabular-nums}
+  .tbl .t-best{font-weight:700;color:var(--teal-d)}
+  .tdot{display:inline-block;width:8px;height:8px;border-radius:3px;margin-right:7px;vertical-align:middle}
+  .acu-tag{font-family:'IBM Plex Mono',monospace;font-weight:600;border-radius:6px;padding:2px 9px;font-size:12px}
+
+  /* ablation bars */
+  .ab-row{display:grid;grid-template-columns:150px 1fr 56px;gap:12px;align-items:center;margin-bottom:14px}
+  .ab-row:last-child{margin-bottom:0}
+  .ab-lab{font-size:12.5px;color:var(--ink-2)} .ab-lab b{color:var(--ink);font-weight:600}
+  .ab-track{height:24px;background:var(--bg);border-radius:6px;overflow:hidden}
+  .ab-fill{height:100%;border-radius:6px;transition:width .6s ease}
+  .ab-val{font-family:'IBM Plex Mono',monospace;font-size:13px;font-weight:600;text-align:right}
+
+  /* vfl retain */
+  .retain{text-align:center;padding:8px 0 4px}
+  .retain .big{font-size:46px;font-weight:700;color:var(--teal-d);letter-spacing:-1px;line-height:1}
+  .retain .cap{font-size:12.5px;color:var(--ink-2);margin-top:6px}
+  .retain-rows{margin-top:16px;display:flex;flex-direction:column;gap:9px}
+  .rr{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;font-size:12.5px;padding:8px 11px;border:1px solid var(--line);border-radius:8px}
+  .rr .rk{color:var(--ink-2)} .rr .rv{font-family:'IBM Plex Mono',monospace;font-weight:600}
+  .rr .rp{font-size:11px;color:var(--teal-d);font-weight:600;background:var(--teal-soft);border-radius:5px;padding:2px 7px}
+
+  /* settings */
+  .set-row{display:flex;align-items:center;gap:14px;padding:14px 0;border-bottom:1px solid var(--line)}
+  .set-row:last-child{border-bottom:0}
+  .set-row .sk{font-weight:600;font-size:13.5px} .set-row .ss{font-size:12px;color:var(--muted);margin-top:2px}
+  .set-row .sgrow{flex:1}
+  .toggle{width:42px;height:24px;border-radius:20px;background:var(--line-2);position:relative;cursor:pointer;transition:.2s;flex:none}
+  .toggle.on{background:var(--teal)}
+  .toggle::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+  .toggle.on::after{left:21px}
+
+  @media(max-width:1080px){
+    .app{grid-template-columns:1fr}
+    .nav{position:static;height:auto;flex-direction:row;align-items:center;overflow:auto}
+    .nav-sec,.nav-foot,.org{display:none}
+    .nav-list{flex-direction:row}
+    .kpis{grid-template-columns:repeat(2,1fr)}
+    .grid{grid-template-columns:1fr}
+    .vitals{grid-template-columns:repeat(2,1fr)}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ============ LEFT NAV ============ -->
+  <aside class="nav">
+    <div class="wordmark">
+      <div class="mark">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h4l2 6 4-14 3 9h2l1-2h4"/></svg>
+      </div>
+      <div>
+        <div class="wm-t">Meridian</div>
+        <div class="wm-s">Perioperative AI</div>
+      </div>
+    </div>
+
+    <div>
+      <div class="nav-sec">Clinical</div>
+      <div class="nav-list" id="navList">
+        <button class="nav-item on" data-nav="workflow"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Workflow board</button>
+        <button class="nav-item" data-nav="patients"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><circle cx="9" cy="8" r="3.2"/><path d="M3 20a6 6 0 0 1 12 0"/><path d="M16 7h5M18.5 4.5v5"/></svg>Patients</button>
+        <button class="nav-item" data-nav="analytics"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M4 19V5M4 19h16M8 16l4-5 3 3 5-7"/></svg>Analytics</button>
+        <button class="nav-item" data-nav="alerts"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>Alerts<span class="nbadge" id="navAlertN">0</span></button>
+      </div>
+    </div>
+    <div>
+      <div class="nav-sec">System</div>
+      <div class="nav-list">
+        <button class="nav-item" data-nav="audit"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M14 3v5h5"/><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M8 13h8M8 17h5"/></svg>Audit log</button>
+        <button class="nav-item" data-nav="settings"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1l2-1.6-2-3.4-2.4 1a7 7 0 0 0-1.7-1L14.5 2h-5l-.3 2.4a7 7 0 0 0-1.7 1l-2.4-1-2 3.4 2 1.6a7 7 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 1.7 1l.3 2.4h5l.3-2.4a7 7 0 0 0 1.7-1l2.4 1 2-3.4-2-1.6a7 7 0 0 0 .1-1z"/></svg>Settings</button>
+      </div>
+    </div>
+
+    <div class="nav-foot">
+      <div class="who">
+        <div class="av">DH</div>
+        <div><div class="wn">Dr. House</div><div class="wr">Diagnostic Medicine</div></div>
+      </div>
+      <div class="org">Politecnico di Milano · Project 4 · Smart Hospital 2025/26</div>
+    </div>
+  </aside>
+
+  <!-- ============ MAIN ============ -->
+  <div class="main">
+    <div class="topbar">
+      <div class="pagetitle">
+        <h1>Workflow board</h1>
+        <div class="crumb">Acuity-Adaptable Room · live perioperative queue</div>
+      </div>
+      <div class="tb-grow"></div>
+      <div class="search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3-3"/></svg>
+        <input placeholder="Search room or encounter…" />
+      </div>
+      <div class="seg" id="roleSeg">
+        <button data-role="doctor" class="on"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 2v6a3 3 0 1 0 6 0V2"/><path d="M12 11v4a5 5 0 0 0 5 5 3 3 0 0 0 3-3v-1"/><circle cx="20" cy="15" r="2"/></svg>Doctor</button>
+        <button data-role="nurse"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="7" r="4"/><path d="M5 21a7 7 0 0 1 14 0"/></svg>Nurse</button>
+      </div>
+      <button class="live" id="liveBtn"><span class="ldot"></span><span id="liveLab">Live</span></button>
+      <div class="icon-btn" id="bellBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>
+        <span class="bell-badge" id="bellN">0</span>
+      </div>
+      <div class="clock"><span class="mono" id="clk">--:--:--</span><span class="cd" id="clkd"></span></div>
+    </div>
+
+    <div class="pop" id="pop">
+      <div class="pop-h">Active alerts <span id="popCount"></span></div>
+      <div id="popBody"></div>
+    </div>
+
+    <div class="content">
+      <!-- ===== WORKFLOW VIEW ===== -->
+      <div class="view" id="view-workflow">
+        <div class="kpis" id="kpis"></div>
+        <div class="grid">
+          <div class="stack">
+            <div class="card">
+              <div class="card-h">
+                <h2>Clinical workflow queue</h2>
+                <span class="chip-tag">auto-reordering</span>
+                <span class="h-note" id="boardNote">ranked by AI acuity</span>
+              </div>
+              <div id="board"></div>
+              <div class="sim">
+                <span class="sim-lab">Scenario:</span>
+                <button class="bleed" onclick="event_bleed()">Bleeding event</button>
+                <button class="desat" onclick="event_desat()">Desaturation event</button>
+                <button onclick="resetSim()">Reset</button>
+              </div>
+            </div>
+            <div class="card" id="auditCard">
+              <div class="card-h audit-h" onclick="toggleAudit()">
+                <h2>Audit log</h2>
+                <span class="chip-tag">traceability</span>
+                <span class="h-note" id="logCount">0 entries</span>
+                <span class="chev" id="auditChev">▾</span>
+              </div>
+              <div id="auditBody">
+                <div class="audit-tools"><button class="mini-btn" onclick="exportAudit()">Export</button><button class="mini-btn" onclick="clearAudit()" style="margin-left:8px">Clear</button></div>
+                <div id="auditLog"></div>
+              </div>
+            </div>
+          </div>
+          <div class="stack">
+            <div class="card" id="detail"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== PATIENTS VIEW ===== -->
+      <div class="view" id="view-patients" style="display:none">
+        <div class="card">
+          <div class="card-h"><h2>Patient roster</h2><span class="chip-tag">7 active encounters</span><span class="h-note">click a row to open the workflow detail</span></div>
+          <div class="tbl-wrap"><table class="tbl" id="patTable"></table></div>
+        </div>
+      </div>
+
+      <!-- ===== ANALYTICS VIEW ===== -->
+      <div class="view" id="view-analytics" style="display:none">
+        <div class="kpis" id="anaKpis"></div>
+        <div class="grid grid-ana">
+          <div class="card">
+            <div class="card-h"><h2>Where does the predictive signal come from?</h2><span class="chip-tag">validation</span></div>
+            <div class="card-body"><div class="ana-note">The model can draw on two separate data sources: pre-operative records and live theatre monitoring. Using both together gives more accurate task prioritisation than either source alone — shown here on 300 held-out cases.</div><div id="ablationChart"></div></div>
+          </div>
+          <div class="card">
+            <div class="card-h"><h2>Privacy preserved, accuracy retained</h2><span class="chip-tag">validation</span></div>
+            <div class="card-body" id="vflRetain"></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-h"><h2>Performance by data source</h2><span class="chip-tag">300 held-out cases</span></div>
+          <div class="tbl-wrap"><table class="tbl" id="metricTable"></table></div>
+        </div>
+      </div>
+
+      <!-- ===== ALERTS VIEW ===== -->
+      <div class="view" id="view-alerts" style="display:none">
+        <div class="card">
+          <div class="card-h"><h2>Alert centre</h2><span class="chip-tag">priority queue</span><span class="h-note" id="alertNote"></span></div>
+          <div id="alertFull"></div>
+        </div>
+      </div>
+
+      <!-- ===== SETTINGS VIEW ===== -->
+      <div class="view" id="view-settings" style="display:none">
+        <div class="card">
+          <div class="card-h"><h2>Settings</h2><span class="chip-tag">prototype</span></div>
+          <div class="card-body" id="settingsBody"></div>
+        </div>
+      </div>
+
+      <footer>
+        <b>Synthetic educational prototype — not a medical device.</b> Recommendations are produced by a transparent, interpretable model over simulated EHR + intraoperative data and aggregated via Vertical Federated Learning (EHR node + Smart-OR node; raw features never leave their party). <b>Human-in-the-loop:</b> the system prioritises clinical tasks and explains its reasoning; every recommendation requires clinician confirmation. Politecnico di Milano · Project 4 · A.Y. 2025/2026.
+      </footer>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   TRANSPARENT INTERPRETABLE MODEL  (drives prob, Why, node badge)
+   ============================================================ */
+const sig=x=>1/(1+Math.exp(-x));
+const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
+const cl01=(v,lo,hi)=>clamp((v-lo)/(hi-lo),0,1);
+
+const ACTIONS={
+  hemodynamic_support:{label:"Hemodynamic support",bias:-2.3,acu:0.92,terms:[
+    {w:3.4,node:"OR",v:p=>cl01(75-p.map,0,35),t:p=>`MAP ${p.map} mmHg — hypotension`},
+    {w:2.6,node:"OR",v:p=>cl01(p.vaso,0,.4),t:p=>`Vasopressor ${p.vaso.toFixed(2)} mcg/kg/min`},
+    {w:1.8,node:"OR",v:p=>cl01(p.under,0,30),t:p=>`${p.under} min under MAP 65`},
+    {w:0.8,node:"EHR",v:p=>cl01(p.asa-1,0,3),t:p=>`ASA ${p.asa} — baseline risk`},
+    {w:0.7,node:"OR",v:p=>cl01(p.hr-100,0,40),t:p=>`HR ${p.hr} bpm — tachycardia`}]},
+  transfusion_preparation:{label:"Transfusion preparation",bias:-2.7,acu:0.84,terms:[
+    {w:3.2,node:"OR",v:p=>cl01(p.ebl,200,2000),t:p=>`Blood loss ${p.ebl} mL`},
+    {w:2.5,node:"EHR",v:p=>cl01(12-p.hb,0,6),t:p=>`Baseline Hb ${p.hb} g/dL — anaemia`},
+    {w:1.1,node:"EHR",v:p=>p.antic?1:0,t:p=>`On anticoagulant therapy`},
+    {w:0.7,node:"OR",v:p=>cl01(70-p.map,0,30),t:p=>`MAP ${p.map} mmHg`}]},
+  oxygen_ventilation_adjustment:{label:"O₂ / ventilation adjustment",bias:-2.5,acu:0.7,terms:[
+    {w:3.1,node:"OR",v:p=>cl01(96-p.spo2,0,14),t:p=>`SpO₂ ${p.spo2}% — desaturation`},
+    {w:1.9,node:"OR",v:p=>cl01(p.peak-22,0,16),t:p=>`Peak airway ${p.peak} cmH₂O`},
+    {w:1.2,node:"OR",v:p=>cl01(Math.abs(p.etco2-38),3,16),t:p=>`EtCO₂ ${p.etco2} mmHg — off target`},
+    {w:0.7,node:"EHR",v:p=>cl01(p.bmi-25,0,15),t:p=>`BMI ${p.bmi}`}]},
+  urgent_clinical_review:{label:"Urgent clinical review",bias:-2.9,acu:1.0,terms:[
+    {w:2.2,node:"OR",v:p=>cl01(72-p.map,0,32),t:p=>`MAP ${p.map} mmHg`},
+    {w:2.0,node:"OR",v:p=>cl01(95-p.spo2,0,13),t:p=>`SpO₂ ${p.spo2}%`},
+    {w:1.6,node:"OR",v:p=>cl01(p.ebl,300,2000),t:p=>`Blood loss ${p.ebl} mL`},
+    {w:1.2,node:"OR",v:p=>cl01(p.vaso,0,.4),t:p=>`Vasopressor ${p.vaso.toFixed(2)}`},
+    {w:1.0,node:"EHR",v:p=>cl01(p.asa-1,0,3),t:p=>`ASA ${p.asa}`},
+    {w:0.9,node:"EHR",v:p=>p.urgent?1:0,t:p=>`Flagged urgent admission`},
+    {w:0.7,node:"OR",v:p=>cl01(40-p.uo,0,35),t:p=>`Urine output ${p.uo} mL/h — low`}]},
+  therapy_administration:{label:"Therapy administration",bias:-0.7,acu:0.42,terms:[
+    {w:1.5,node:"OR",v:p=>cl01(p.pain,0,10),t:p=>`Pain proxy ${p.pain}/10`},
+    {w:1.0,node:"EHR",v:p=>cl01(p.proc-1,0,4),t:p=>`Procedure complexity ${p.proc}/5`},
+    {w:0.8,node:"EHR",v:p=>p.urgent?1:0,t:p=>`Urgent admission`},
+    {w:0.6,node:"EHR",v:p=>cl01(p.inf,0,1),t:p=>`Pre-op infection risk`}]},
+  blood_draw:{label:"Blood draw",bias:-1.5,acu:0.32,terms:[
+    {w:1.7,node:"EHR",v:p=>cl01(p.creat-1,0,2.5),t:p=>`Creatinine ${p.creat} mg/dL`},
+    {w:1.2,node:"EHR",v:p=>p.renal?1:0,t:p=>`History of renal disease`},
+    {w:1.0,node:"EHR",v:p=>p.dia?1:0,t:p=>`Diabetes`},
+    {w:0.8,node:"OR",v:p=>cl01(p.ebl,300,1800),t:p=>`Blood loss ${p.ebl} mL`}]},
+};
+const ACT_ORDER=Object.keys(ACTIONS);
+function scoreAction(key,p){
+  const A=ACTIONS[key]; let logit=A.bias,ehr=0,or=0; const c=[];
+  for(const term of A.terms){const val=term.v(p);const cc=term.w*val;logit+=cc;if(cc>0.04)c.push({c:cc,node:term.node,text:term.t(p)});if(term.node==="EHR")ehr+=cc;else or+=cc;}
+  c.sort((a,b)=>b.c-a.c);
+  let node="EHR+OR"; const tot=ehr+or||1;
+  if(or/tot>0.72)node="OR"; else if(ehr/tot>0.72)node="EHR";
+  return {prob:sig(logit),node,why:c.slice(0,3)};
+}
+function computePatient(p){
+  const acts=ACT_ORDER.map(k=>({key:k,label:ACTIONS[k].label,acu:ACTIONS[k].acu,...scoreAction(k,p)}));
+  acts.sort((a,b)=>b.prob-a.prob);
+  let raw=0; acts.forEach(a=>raw+=a.prob*a.acu);
+  return {acts,acuity:clamp(Math.round(raw/2.55*100),2,99)};
+}
+function tier(a){return a>=70?{c:"var(--crit)",t:"Critical",hx:"#E57373"}:a>=50?{c:"#C58A3D",t:"High",hx:"#F2B35D"}:a>=30?{c:"#4276A8",t:"Moderate",hx:"#6FA8DC"}:{c:"#3C9C8E",t:"Stable",hx:"#63C29A"};}
+const pct=p=>Math.round(p*100);
+const confLabel=p=>p>=0.6?"High":p>=0.4?"Moderate":p>=0.25?"Low":"Minimal";
+const probColor=p=>p>=0.6?"var(--crit)":p>=0.4?"#C58A3D":p>=0.25?"#4276A8":"#3C9C8E";
+function nowTime(){return new Date().toLocaleTimeString('en-GB', {hour:'2-digit',minute:'2-digit',second:'2-digit'});}
+
+/* ============================================================
+   SYNTHETIC COHORT
+   ============================================================ */
+const SEED=[
+  {id:"ENC-0091",bed:"OR 1",age:74,sex:"M",asa:4,bmi:31,hb:9.8,creat:2.4,antic:1,renal:1,dia:1,proc:4,urgent:1,inf:.4,allergy:"Penicillin",hr:118,map:54,under:22,spo2:93,etco2:34,peak:24,temp:35.6,ebl:1100,uo:18,vaso:0.28,pain:5,
+    note:"Post-induction hypotension during open AAA repair. Norepinephrine started, titrated to 0.28 mcg/kg/min. EBL rising, urine output falling. Type &amp; screen sent; informed of likely transfusion. Re-evaluate haemodynamics in 10 min.",by:"Dr. L. Conti"},
+  {id:"ENC-0178",bed:"OR 2",age:61,sex:"F",asa:3,bmi:27,hb:11.2,creat:1.1,antic:1,renal:0,dia:0,proc:3,urgent:0,inf:.2,allergy:"Latex",hr:104,map:66,under:6,spo2:96,etco2:39,peak:23,temp:36.4,ebl:1450,uo:32,vaso:0.05,pain:6,
+    note:"Hepatic resection, ongoing surgical bleeding. On apixaban pre-op — reversal discussed. Two units crossmatched and held in theatre fridge. Cell salvage running.",by:"Dr. M. Greco"},
+  {id:"ENC-0203",bed:"OR 3",age:58,sex:"M",asa:3,bmi:38,hb:13.4,creat:0.9,antic:0,renal:0,dia:1,proc:3,urgent:0,inf:.3,allergy:"—",hr:96,map:78,under:0,spo2:88,etco2:48,peak:34,temp:37.1,ebl:300,uo:55,vaso:0,pain:4,
+    note:"Laparoscopic sleeve, BMI 38. Desaturation with high peak airway pressures on pneumoperitoneum. Recruitment manoeuvre + PEEP adjustment performed. Watching EtCO₂ trend closely.",by:"Dr. S. Ferri"},
+  {id:"ENC-0260",bed:"OR 4",age:67,sex:"F",asa:3,bmi:29,hb:12.1,creat:1.6,antic:0,renal:0,dia:1,proc:2,urgent:0,inf:.2,allergy:"Iodine",hr:84,map:82,under:0,spo2:97,etco2:40,peak:21,temp:36.9,ebl:450,uo:48,vaso:0,pain:5,
+    note:"Elective cholecystectomy. Diabetic, glucose stable on sliding scale. Mild post-incision pain, multimodal analgesia given. Course uneventful so far.",by:"Dr. A. Rizzo"},
+  {id:"ENC-0312",bed:"OR 5",age:81,sex:"M",asa:3,bmi:24,hb:11.8,creat:2.9,antic:1,renal:1,dia:0,proc:2,urgent:0,inf:.3,allergy:"—",hr:78,map:84,under:0,spo2:96,etco2:38,peak:20,temp:36.7,ebl:250,uo:38,vaso:0,pain:3,
+    note:"TURP, 81y, CKD stage 3 (creatinine 2.9). Nephrology aware. Fluids restricted; renal panel to be re-checked post-op. Stable intra-op.",by:"Dr. L. Conti"},
+  {id:"ENC-0155",bed:"OR 6",age:54,sex:"F",asa:2,bmi:26,hb:13.1,creat:1.0,antic:0,renal:0,dia:0,proc:2,urgent:0,inf:.2,allergy:"—",hr:82,map:86,under:0,spo2:98,etco2:38,peak:19,temp:36.8,ebl:180,uo:62,vaso:0,pain:4,
+    note:"Elective thyroidectomy, ASA 2, no comorbidities. Haemodynamically stable, minimal blood loss. Routine monitoring.",by:"Dr. M. Greco"},
+  {id:"ENC-0047",bed:"OR 7",age:46,sex:"M",asa:1,bmi:23,hb:14.2,creat:0.8,antic:0,renal:0,dia:0,proc:1,urgent:0,inf:.1,allergy:"—",hr:72,map:90,under:0,spo2:99,etco2:37,peak:18,temp:36.6,ebl:90,uo:80,vaso:0,pain:2,
+    note:"Day-case inguinal hernia repair, ASA 1. Stable throughout, low analgesic requirement. For routine recovery and discharge.",by:"Dr. A. Rizzo"},
+];
+
+/* ---------- STATE ---------- */
+let PATIENTS=JSON.parse(JSON.stringify(SEED));
+let role="doctor", current=null, live=false, liveTimer=null;
+let decisions={}, audit=[], openWhy={}, prevAcuity={}, history={};
+const byId=id=>PATIENTS.find(p=>p.id===id);
+const ranked=()=>PATIENTS.map(p=>({p,...computePatient(p)})).sort((a,b)=>b.acuity-a.acuity);
+
+/* seed acuity history so trend chart looks "in use" */
+function seedHistory(){
+  const base=Date.now()-11*60000;
+  PATIENTS.forEach(p=>{
+    const cur=computePatient(p).acuity; const arr=[]; let v=cur;
+    for(let i=0;i<11;i++){ v=clamp(Math.round(cur+(Math.random()*2-1)*6-(10-i)*0.4),2,99); arr.push({t:base+i*60000,a:v}); }
+    arr.push({t:Date.now(),a:cur}); history[p.id]=arr;
+  });
+}
+
+/* ============================================================
+   KPIs
+   ============================================================ */
+function renderKpis(R){
+  const crit=R.filter(x=>x.acuity>=70).length;
+  const high=R.filter(x=>x.acuity>=50&&x.acuity<70).length;
+  const avg=Math.round(R.reduce((s,x)=>s+x.acuity,0)/R.length);
+  const reviews=R.filter(x=>x.acts.find(a=>a.key==="urgent_clinical_review").prob>=0.5).length;
+  const ic=(bg,col,d)=>`<span class="ki" style="background:${bg}"><svg viewBox="0 0 24 24" fill="none" stroke="${col}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${d}</svg></span>`;
+  const i1=ic('var(--teal-soft)','var(--teal-d)','<path d="M3 7h4l2 10 4-14 2 8h6"/>');
+  const i2=ic('#FCEcec','var(--crit)','<path d="M12 3 2 21h20z"/><path d="M12 10v4M12 17h.01"/>');
+  const i3=ic('#FDF7EE','#C58A3D','<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>');
+  const i4=ic('var(--blue-soft)','#4276A8','<path d="M4 19V5M4 19h16M8 15l3-4 3 2 4-6"/>');
+  const i5=ic('#EDF1F4','var(--slate)','<path d="M9 11l3 3 7-7"/><path d="M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/>');
+  const CAPACITY=9; const idle=Math.max(0,CAPACITY-R.length);
+  document.getElementById('kpis').innerHTML=`
+    <div class="kpi"><div class="kt">${i1}OR occupancy</div><div class="kv">${R.length}<small>/ ${CAPACITY} rooms</small></div><div class="kd"><b>${R.length}</b> in use · ${idle} available</div></div>
+    <div class="kpi"><div class="kt">${i2}Critical acuity</div><div class="kv" style="color:var(--crit)">${crit}</div><div class="kd">requires immediate review</div></div>
+    <div class="kpi"><div class="kt">${i3}High acuity</div><div class="kv" style="color:#C58A3D">${high}</div><div class="kd">monitor closely</div></div>
+    <div class="kpi"><div class="kt">${i4}Mean acuity</div><div class="kv">${avg}<small>/ 100</small></div><div class="kd">risk score · all rooms</div></div>
+    <div class="kpi"><div class="kt">${i5}Urgent reviews</div><div class="kv">${reviews}</div><div class="kd">flagged for attention</div></div>`;
+}
+
+/* ============================================================
+   WORKFLOW BOARD (C)
+   ============================================================ */
+const ROWH=96;
+function vClass(k,v){
+  if(k==='map')return v<60?'bad':v<70?'wn':'';
+  if(k==='spo2')return v<90?'bad':v<94?'wn':'';
+  if(k==='hr')return v>115?'bad':v>105?'wn':'';
+  return '';
+}
+function ensureCards(){
+  const b=document.getElementById('board');
+  PATIENTS.forEach(p=>{ if(!document.getElementById('row-'+p.id)){const r=document.createElement('div');r.className='prow';r.id='row-'+p.id;r.onclick=()=>selectPatient(p.id);b.appendChild(r);} });
+  b.style.height=(PATIENTS.length*ROWH)+'px';
+}
+function renderBoard(R){
+  ensureCards();
+  R.forEach((x,i)=>{
+    const p=x.p,t=tier(x.acuity),top=x.acts[0],row=document.getElementById('row-'+p.id);
+    row.style.transform=`translateY(${i*ROWH}px)`;
+    row.classList.toggle('sel',current===p.id);
+    const prev=prevAcuity[p.id]; let tr='fl',ar='—';
+    if(prev!=null){ if(x.acuity>prev+0.5){tr='up';ar='▲';} else if(x.acuity<prev-0.5){tr='dn';ar='▼';} }
+    row.innerHTML=`<div class="pcard">
+      <div class="rk">${i+1}</div>
+      <div class="tierbar" style="background:${t.hx}"></div>
+      <div class="pmid">
+        <div class="l1"><span class="bed">${p.bed}</span><span class="enc">${p.id}</span><span class="agechip">${p.age}${p.sex} · ASA ${p.asa}</span>${p.urgent?'<span class="urg">urgent</span>':''}</div>
+        <div class="l2"><span class="topact" style="color:${probColor(top.prob)}">${top.label}</span><span style="color:var(--faint)">·</span>
+          <span class="vmini"><span class="${vClass('hr',p.hr)==='bad'?'bad':vClass('hr',p.hr)==='wn'?'wn':''}">HR <b>${p.hr}</b></span><span class="${vClass('map',p.map)==='bad'?'bad':vClass('map',p.map)==='wn'?'wn':''}">MAP <b>${p.map}</b></span><span class="${vClass('spo2',p.spo2)==='bad'?'bad':vClass('spo2',p.spo2)==='wn'?'wn':''}">SpO₂ <b>${p.spo2}</b></span></span>
+        </div>
+      </div>
+      <div class="pright"><div class="trend ${tr}">${ar}</div><div class="acu"><div class="num" style="color:${t.c}">${x.acuity}</div><div class="tier" style="color:${t.c}">${t.t}</div></div></div>
+    </div>`;
+  });
+  R.forEach(x=>prevAcuity[x.p.id]=x.acuity);
+}
+
+/* ============================================================
+   ACUITY TREND CHART (SVG)
+   ============================================================ */
+function trendChart(pid){
+  const h=history[pid]||[]; const W=560,H=118,pl=34,pr=10,pt=12,pb=22;
+  const iw=W-pl-pr, ih=H-pt-pb;
+  const xs=i=>pl+(i/(h.length-1||1))*iw;
+  const ys=a=>pt+ih-(a/100)*ih;
+  const line=h.map((d,i)=>`${i?'L':'M'}${xs(i).toFixed(1)} ${ys(d.a).toFixed(1)}`).join(' ');
+  const area=line+` L${xs(h.length-1).toFixed(1)} ${pt+ih} L${xs(0).toFixed(1)} ${pt+ih} Z`;
+  const grid=[0,50,100].map(g=>`<line x1="${pl}" y1="${ys(g)}" x2="${W-pr}" y2="${ys(g)}" stroke="var(--line)" stroke-width="1"/><text x="${pl-7}" y="${ys(g)+3.5}" text-anchor="end" font-size="9.5" fill="var(--faint)" font-family="IBM Plex Mono">${g}</text>`).join('');
+  const tlab=h.length?[0,Math.floor(h.length/2),h.length-1].map(i=>{const dt=new Date(h[i].t);return `<text x="${xs(i)}" y="${H-6}" text-anchor="${i===0?'start':i===h.length-1?'end':'middle'}" font-size="9.5" fill="var(--faint)" font-family="IBM Plex Mono">${dt.getHours().toString().padStart(2,'0')}:${dt.getMinutes().toString().padStart(2,'0')}</text>`;}).join(''):'';
+  const last=h[h.length-1];
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+    <defs><linearGradient id="ag" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--teal)" stop-opacity=".18"/><stop offset="1" stop-color="var(--teal)" stop-opacity="0"/></linearGradient></defs>
+    ${grid}<path d="${area}" fill="url(#ag)"/><path d="${line}" fill="none" stroke="var(--teal)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    ${last?`<circle cx="${xs(h.length-1)}" cy="${ys(last.a)}" r="3.4" fill="var(--teal)" stroke="#fff" stroke-width="1.5"/>`:''}${tlab}</svg>`;
+}
+
+/* ============================================================
+   DETAIL + WHY (A) + NOTE
+   ============================================================ */
+function renderDetail(){
+  const el=document.getElementById('detail');
+  if(!current){el.innerHTML=`<div class="empty"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.5"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 20V10"/></svg><div>Select a room from the workflow queue to review prioritised actions and rationale.</div></div>`;return;}
+  const p=byId(current),{acts,acuity}=computePatient(p),t=tier(acuity);
+  const vits=[
+    {k:"Heart rate",v:p.hr,u:"bpm",c:vClass('hr',p.hr)},
+    {k:"MAP",v:p.map,u:"mmHg",c:vClass('map',p.map)},
+    {k:"SpO₂",v:p.spo2,u:"%",c:vClass('spo2',p.spo2)},
+    {k:"EtCO₂",v:p.etco2,u:"mmHg",c:Math.abs(p.etco2-38)>9?'wn':''},
+    {k:"Blood loss",v:p.ebl,u:"mL",c:p.ebl>1200?'bad':p.ebl>700?'wn':''},
+    {k:"Urine output",v:p.uo,u:"mL/h",c:p.uo<25?'bad':p.uo<35?'wn':''},
+    {k:"Vasopressor",v:p.vaso.toFixed(2),u:"mcg/kg",c:p.vaso>0.2?'bad':p.vaso>0.05?'wn':''},
+    {k:"Temperature",v:p.temp,u:"°C",c:(p.temp<35.5||p.temp>38.3)?'wn':''},
+  ];
+  const cmap={'bad':'bad','wn':'warn','':''};
+  const head=`<div class="dhead">
+    <div class="dh-top"><span class="pname">${p.bed}</span><span class="penc">${p.id} · ${p.age}${p.sex==='M'?' M':' F'}</span>
+      <div class="acu-pill" style="background:${t.hx}1a;color:${t.c}"><span class="risk-lab">AI acuity</span><span class="mono">${acuity}</span><span>${t.t}</span></div></div>
+    <div class="meta"><span class="chip">ASA <b>${p.asa}</b></span><span class="chip">BMI <b>${p.bmi}</b></span><span class="chip">Hb <b>${p.hb}</b></span><span class="chip">Creat <b>${p.creat}</b></span><span class="chip">Proc <b>${p.proc}/5</b></span>${p.antic?'<span class="chip">anticoagulated</span>':''}${p.renal?'<span class="chip">renal disease</span>':''}${p.dia?'<span class="chip">diabetic</span>':''}${p.allergy!=='—'?`<span class="chip al">allergy: ${p.allergy}</span>`:''}</div></div>`;
+  const vitalsHtml=`<div class="vitals">${vits.map(v=>`<div class="vit ${cmap[v.c]}"><div class="vk">${v.k}</div><div class="vv">${v.v}<span class="vu">${v.u}</span></div></div>`).join('')}</div>`;
+  const chart=`<div class="trend-card"><div class="tc-h"><span class="tt">Acuity trend</span><span class="ts">last 12 readings · 1-min interval</span><span class="now">now <b class="mono" style="color:${t.c}">${acuity}</b></span></div>${trendChart(p.id)}</div>`;
+  el.innerHTML=head+vitalsHtml+chart+(role==='doctor'?doctorActs(p,acts):nurseActs(p,acts))+noteBlock(p);
+}
+
+function doctorActs(p,acts){
+  const body=acts.map((a,i)=>{
+    const dec=(decisions[p.id]||{})[a.label], wk=p.id+'_'+a.key, whyOpen=openWhy[wk];
+    const nb=a.node==='OR'?'nb-or':a.node==='EHR'?'nb-ehr':'nb-both';
+    const li=a.why.map(w=>`<li><span class="ndot ${w.node==='OR'?'nd-or':'nd-ehr'}"></span>${w.text}<span class="wc">${w.node}</span></li>`).join('')||'<li><span class="ndot nd-or"></span>No driver above threshold</li>';
+    return `<div class="act ${i===0?'r1':''}">
+      <div class="arow"><div class="arank">${i+1}</div>
+        <div><div class="aname">${a.label}<span class="nbadge ${nb}">${a.node}</span></div><div class="asub">${confLabel(a.prob)} confidence · ${a.node==='EHR+OR'?'both nodes contribute':a.node+' node leads'}</div></div>
+        <div class="conf"><div class="cv" style="color:${probColor(a.prob)}">${pct(a.prob)}%</div><div class="cl">probability</div></div></div>
+      <div class="pbar"><i style="width:${pct(a.prob)}%;background:${probColor(a.prob)}"></i></div>
+      <div class="arow2"><button class="whytog" onclick="toggleWhy('${wk}')">${whyOpen?'▾':'▸'} Why this recommendation</button>
+        <button class="btn acc ${dec==='accepted'?'on':''}" onclick="decide('${p.id}','${a.label.replace(/'/g,"")}','accepted')">Accept</button>
+        <button class="btn rej ${dec==='rejected'?'on':''}" onclick="decide('${p.id}','${a.label.replace(/'/g,"")}','rejected')">Dismiss</button>
+        <span class="dstat ${dec==='accepted'?'acc':dec==='rejected'?'rej':''}">${dec==='accepted'?'logged · accepted':dec==='rejected'?'logged · dismissed':''}</span></div>
+      <div class="why ${whyOpen?'open':''}"><div class="why-in"><div class="why-t">Top feature contributions</div><ul>${li}</ul></div></div>
+    </div>`;
+  }).join('');
+  return `<div class="acts"><div class="prov">Ranked decision-support signals — final call is the clinician's<span class="legend"><span><span class="ndot nd-ehr"></span>EHR node</span><span><span class="ndot nd-or"></span>Smart-OR node</span></span></div>${body}</div>`;
+}
+function nurseActs(p,acts){
+  const body=acts.slice(0,3).map((a,i)=>{const isDo=a.prob>=0.5;return `<div class="ntask ${isDo?'do':'cons'}"><div class="nrk">${i+1}</div><div><div class="nn">${a.label}</div><div class="ns">${confLabel(a.prob)} confidence · ${pct(a.prob)}% · ${a.node} signal</div></div><span class="pill ${isDo?'do':'cons'}">${isDo?'DO NOW':'CONSIDER'}</span></div>`;}).join('');
+  return `<div class="acts"><div class="prov">Task list — top 3 priorities for ${p.bed}. Confirm completion with the attending physician.</div>${body}</div>`;
+}
+function noteBlock(p){
+  return `<div class="note"><div class="note-h"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>Anaesthetist note<span class="nt mono">${nowTime()}</span></div><div class="note-b">${p.note}<span class="sig">— ${p.by}</span></div></div>`;
+}
+
+/* ============================================================
+   INTERACTIONS
+   ============================================================ */
+function selectPatient(id){current=id;render();}
+function toggleWhy(wk){openWhy[wk]=!openWhy[wk];renderDetail();}
+function decide(pid,label,what){
+  decisions[pid]=decisions[pid]||{};
+  if(decisions[pid][label]===what){delete decisions[pid][label];}
+  else{decisions[pid][label]=what;const p=byId(pid);audit.unshift({time:nowTime(),pid:p.bed+' · '+pid,action:label,what});}
+  renderDetail();renderAudit();
+}
+function toggleAudit(){document.getElementById('auditBody').classList.toggle('show');document.getElementById('auditChev').classList.toggle('open');}
+function clearAudit(){audit=[];renderAudit();}
+function exportAudit(){
+  const blob=new Blob([JSON.stringify(audit,null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='audit_log.json';a.click();URL.revokeObjectURL(a.href);
+}
+function renderAudit(){
+  document.getElementById('logCount').textContent=audit.length+' '+(audit.length===1?'entry':'entries');
+  const el=document.getElementById('auditLog');
+  if(!audit.length){el.innerHTML='<div class="log-empty">No decisions yet — Accept or Dismiss a recommendation to log it here.</div>';return;}
+  el.innerHTML=audit.map(e=>`<div class="log-row"><div class="lic ${e.what==='accepted'?'acc':'rej'}">${e.what==='accepted'?'✓':'✕'}</div><div class="ltx"><b>${e.what==='accepted'?'Accepted':'Dismissed'}</b> ${e.action} <span class="lpid">· ${e.pid}</span></div><div class="ltime mono">${e.time}</div></div>`).join('');
+}
+
+/* role */
+document.getElementById('roleSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;role=b.dataset.role;[...document.querySelectorAll('#roleSeg button')].forEach(x=>x.classList.toggle('on',x===b));renderDetail();});
+
+/* ============================================================
+   VIEW ROUTING  — real page switching
+   ============================================================ */
+const VIEWS={
+  workflow:{title:'Workflow board',crumb:'Acuity-Adaptable Room · live perioperative queue'},
+  patients:{title:'Patients',crumb:'Active surgical encounters across all rooms'},
+  analytics:{title:'Analytics',crumb:'Model performance & validation'},
+  alerts:{title:'Alert centre',crumb:'High-acuity rooms requiring attention'},
+  audit:{title:'Audit log',crumb:'Decision traceability'},
+  settings:{title:'Settings',crumb:'Prototype configuration'},
+};
+let currentView='workflow';
+function setView(v){
+  currentView=v;
+  // audit shares the workflow view (its card lives there); treat it as workflow + expand
+  const physical = (v==='audit')?'workflow':v;
+  document.querySelectorAll('.view').forEach(el=>el.style.display='none');
+  const target=document.getElementById('view-'+physical);
+  if(target)target.style.display='flex';
+  document.querySelectorAll('.nav-item').forEach(x=>x.classList.toggle('on',x.dataset.nav===v));
+  const meta=VIEWS[v]||VIEWS.workflow;
+  document.querySelector('.pagetitle h1').textContent=meta.title;
+  document.querySelector('.pagetitle .crumb').textContent=meta.crumb;
+  // per-view render
+  if(physical==='patients')renderPatientsTable();
+  if(physical==='analytics')renderAnalytics();
+  if(physical==='alerts')renderAlertsFull();
+  if(physical==='settings')renderSettings();
+  if(v==='audit'){document.getElementById('auditBody').classList.add('show');document.getElementById('auditChev').classList.add('open');setTimeout(()=>document.getElementById('auditCard').scrollIntoView({behavior:'smooth',block:'start'}),50);}
+  togglePop(false);
+}
+document.querySelectorAll('.nav-item').forEach(it=>it.addEventListener('click',()=>setView(it.dataset.nav)));
+
+/* ---- PATIENTS table ---- */
+function renderPatientsTable(){
+  const R=ranked();
+  const head='<thead><tr><th>Room</th><th>Encounter</th><th>Age / Sex</th><th>ASA</th><th>Top recommendation</th><th>Lead node</th><th>AI acuity</th></tr></thead>';
+  const rows=R.map(x=>{const p=x.p,t=tier(x.acuity),a=x.acts[0];
+    return `<tr onclick="goToPatient('${p.id}')">
+      <td class="t-bed">${p.bed}</td>
+      <td class="t-num">${p.id}</td>
+      <td>${p.age} · ${p.sex==='M'?'Male':'Female'}</td>
+      <td class="t-num">${p.asa}</td>
+      <td><span style="color:${probColor(a.prob)};font-weight:600">${a.label}</span> <span style="color:var(--muted)">· ${pct(a.prob)}%</span></td>
+      <td>${a.node}</td>
+      <td><span class="acu-tag" style="background:${t.hx}1a;color:${t.c}"><span class="tdot" style="background:${t.hx}"></span>${x.acuity} ${t.t}</span></td>
+    </tr>`;}).join('');
+  document.getElementById('patTable').innerHTML=head+'<tbody>'+rows+'</tbody>';
+}
+function goToPatient(id){current=id;setView('workflow');render();document.getElementById('detail').scrollIntoView({behavior:'smooth',block:'start'});}
+
+/* ---- ANALYTICS (real validation results) ---- */
+const ABLATION=[
+  {name:'Pre-operative records only',feat:'EHR data source',f1:0.2464,top3:0.5914,best:false,col:'var(--blue)'},
+  {name:'Theatre monitoring only',feat:'live OR data source',f1:0.4479,top3:0.6493,best:false,col:'var(--teal)'},
+  {name:'Both sources combined',feat:'full federated model',f1:0.4644,top3:0.6586,best:true,col:'var(--slate)'},
+];
+const RETAIN=[
+  {k:'Micro-F1',v:0.4644},{k:'Precision',v:0.6199},{k:'Recall',v:0.3713},
+  {k:'Top-1 hit',v:0.5984},{k:'Top-3 recall',v:0.6586},{k:'Label accuracy',v:0.7450},
+];
+function renderAnalytics(){
+  // ana KPIs
+  const ic=(bg,col,d)=>`<span class="ki" style="background:${bg}"><svg viewBox="0 0 24 24" fill="none" stroke="${col}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${d}</svg></span>`;
+  document.getElementById('anaKpis').innerHTML=`
+    <div class="kpi"><div class="kt">${ic('var(--teal-soft)','var(--teal-d)','<path d="M4 19V5M4 19h16M8 15l3-4 3 2 4-6"/>')}Overall accuracy (F1)</div><div class="kv">0.464</div><div class="kd">6 prioritised actions</div></div>
+    <div class="kpi"><div class="kt">${ic('var(--blue-soft)','#4276A8','<path d="M9 11l3 3 7-7"/><path d="M4 12v6a2 2 0 0 0 2 2h12"/>')}Top-3 recall</div><div class="kv">0.659</div><div class="kd">correct action in top 3</div></div>
+    <div class="kpi"><div class="kt">${ic('#EDF1F4','var(--slate)','<rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>')}Accuracy retained</div><div class="kv">100<small>%</small></div><div class="kd">vs. pooling all raw data</div></div>
+    <div class="kpi"><div class="kt">${ic('#FDF7EE','#C58A3D','<path d="M12 3v18M5 8l7-5 7 5"/>')}Gain from combining</div><div class="kv">+0.017</div><div class="kd">F1 over best single source</div></div>`;
+  // ablation bars
+  const maxF1=0.5;
+  document.getElementById('ablationChart').innerHTML=ABLATION.map(a=>`
+    <div class="ab-row">
+      <div class="ab-lab"><b>${a.name}</b><br><span style="color:var(--muted);font-size:11px">${a.feat}</span></div>
+      <div class="ab-track"><div class="ab-fill" style="width:${(a.f1/maxF1*100).toFixed(1)}%;background:${a.col}"></div></div>
+      <div class="ab-val" style="color:${a.best?'var(--teal-d)':'var(--ink-2)'}">${a.f1.toFixed(3)}</div>
+    </div>`).join('') + '<div class="ana-note" style="margin:14px 0 0;color:var(--muted)">Bars show overall accuracy (F1) on the held-out test set. Combining both data sources outperforms either one alone.</div>';
+  // retained accuracy
+  document.getElementById('vflRetain').innerHTML=`
+    <div class="retain"><div class="big">100%</div><div class="cap">The federated model matches a model trained on all raw patient data pooled together — without the two data sources ever sharing raw records.</div></div>
+    <div class="retain-rows">${RETAIN.map(r=>`<div class="rr"><span class="rk">${r.k}</span><span class="rv">${r.v.toFixed(4)}</span><span class="rp">retained</span></div>`).join('')}</div>`;
+  // metric table
+  const head='<thead><tr><th>Data source</th><th>F1</th><th>Precision</th><th>Recall</th><th>Top-1 hit</th><th>Top-3 recall</th></tr></thead>';
+  const rows=[
+    {c:'Pre-operative records only',f1:0.2464,p:0.5309,r:0.1604,t1:0.5157,t3:0.5914,best:false},
+    {c:'Theatre monitoring only',f1:0.4479,p:0.6254,r:0.3489,t1:0.5866,t3:0.6493,best:false},
+    {c:'Both sources combined',f1:0.4644,p:0.6199,r:0.3713,t1:0.5984,t3:0.6586,best:true},
+  ].map(m=>`<tr style="cursor:default"><td class="${m.best?'t-best':'t-bed'}">${m.c}</td><td class="t-num ${m.best?'t-best':''}">${m.f1.toFixed(4)}</td><td class="t-num">${m.p.toFixed(4)}</td><td class="t-num">${m.r.toFixed(4)}</td><td class="t-num">${m.t1.toFixed(4)}</td><td class="t-num">${m.t3.toFixed(4)}</td></tr>`).join('');
+  document.getElementById('metricTable').innerHTML=head+'<tbody>'+rows+'</tbody>'+'<caption style="caption-side:bottom;text-align:left;padding:12px 16px;font-size:11px;color:var(--faint)">Method: two-party Vertical Federated Learning (logit-sharing). Pre-operative = EHR data source · Theatre monitoring = live operating-room data source.</caption>';
+}
+
+/* ---- ALERTS full view ---- */
+function renderAlertsFull(){
+  const L=ranked().filter(x=>x.acuity>=50);
+  document.getElementById('alertNote').textContent=L.length+' high-acuity '+(L.length===1?'room':'rooms');
+  const el=document.getElementById('alertFull');
+  if(!L.length){el.innerHTML='<div class="log-empty">No high-acuity alerts. All rooms stable.</div>';return;}
+  el.innerHTML='<div style="padding:8px 10px">'+L.map(x=>{const p=x.p,t=tier(x.acuity),a=x.acts[0];
+    const drivers=a.why.map(w=>w.text).slice(0,2).join(' · ');
+    return `<div class="log-row" style="grid-template-columns:auto 1fr auto;cursor:pointer" onclick="goToPatient('${p.id}')">
+      <span class="acu-tag" style="background:${t.hx}1a;color:${t.c};min-width:84px;text-align:center"><span class="tdot" style="background:${t.hx}"></span>${x.acuity} ${t.t}</span>
+      <div class="ltx"><b>${p.bed} · ${a.label}</b> <span class="lpid">(${pct(a.prob)}%)</span><div style="color:var(--muted);font-size:11.5px;margin-top:3px">${drivers||p.id}</div></div>
+      <div class="ltime mono">${nowTime()}</div>
+    </div>`;}).join('')+'</div>';
+}
+
+/* ---- SETTINGS ---- */
+let settingsState={highContrast:false,reduceMotion:false,confirmAll:true};
+function renderSettings(){
+  const rows=[
+    {k:'highContrast',sk:'High-contrast mode',ss:'Increase text and border contrast for bright OR lighting'},
+    {k:'reduceMotion',sk:'Reduce motion',ss:'Disable board reordering animation and live transitions'},
+    {k:'confirmAll',sk:'Require clinician confirmation',ss:'Every AI recommendation must be accepted or dismissed before logging'},
+  ];
+  document.getElementById('settingsBody').innerHTML=rows.map(r=>`
+    <div class="set-row"><div><div class="sk">${r.sk}</div><div class="ss">${r.ss}</div></div><div class="sgrow"></div><div class="toggle ${settingsState[r.k]?'on':''}" onclick="toggleSetting('${r.k}',this)"></div></div>`).join('') +
+    `<div class="set-row"><div><div class="sk">Vasopressor unit</div><div class="ss">Display preference for infusion rates</div></div><div class="sgrow"></div><span class="chip">mcg/kg/min</span></div>
+     <div class="set-row"><div><div class="sk">Data source</div><div class="ss">Synthetic cohort · 1 200 surgical encounters · RANDOM_STATE 13</div></div><div class="sgrow"></div><span class="chip">read-only</span></div>
+     <div class="set-row"><div><div class="sk">Model</div><div class="ss">Two-party Vertical Federated Learning · logit-sharing · interpretable head</div></div><div class="sgrow"></div><span class="chip">v0.4 (educational)</span></div>`;
+}
+function toggleSetting(k,elx){
+  settingsState[k]=!settingsState[k];elx.classList.toggle('on',settingsState[k]);
+  if(k==='reduceMotion'){document.querySelectorAll('.prow').forEach(r=>r.style.transition=settingsState[k]?'none':'');}
+  if(k==='highContrast'){document.body.style.setProperty('--ink',settingsState[k]?'#10181d':'#263238');document.body.style.setProperty('--line',settingsState[k]?'#C7D4DD':'#E4ECF2');}
+}
+
+/* nav badge keeps in sync (alerts count) */
+
+/* notifications */
+function alertList(){return ranked().filter(x=>x.acuity>=50).map(x=>({x,t:tier(x.acuity)}));}
+function renderBell(){
+  const crit=ranked().filter(x=>x.acuity>=70).length;
+  document.getElementById('bellN').textContent=crit; document.getElementById('navAlertN').textContent=crit;
+  document.getElementById('bellN').style.display=crit?'grid':'none';
+  document.getElementById('navAlertN').style.display=crit?'grid':'none';
+}
+function renderPop(){
+  const L=alertList();
+  document.getElementById('popCount').textContent=L.length+' active';
+  document.getElementById('popBody').innerHTML=L.length?L.map(({x,t})=>`<div class="pop-row" onclick="selectPatient('${x.p.id}');togglePop(false)"><span class="pdot" style="background:${t.hx}"></span><div><div class="pt">${x.p.bed} · ${x.acts[0].label}</div><div class="ps">${x.p.id} · acuity ${x.acuity} · ${t.t}</div></div><div class="ptime mono">${nowTime()}</div></div>`).join(''):'<div class="log-empty">No high-acuity alerts.</div>';
+}
+function togglePop(force){const p=document.getElementById('pop');const show=force!==undefined?force:!p.classList.contains('show');p.classList.toggle('show',show);if(show)renderPop();}
+document.getElementById('bellBtn').addEventListener('click',e=>{e.stopPropagation();togglePop();});
+document.addEventListener('click',e=>{if(!e.target.closest('#pop')&&!e.target.closest('#bellBtn'))togglePop(false);});
+
+/* clock */
+function tickClock(){const d=new Date();document.getElementById('clk').textContent=d.toLocaleTimeString('en-GB', {hour:'2-digit',minute:'2-digit',second:'2-digit'});document.getElementById('clkd').textContent=d.toLocaleDateString('en-GB', {weekday:'short',day:'2-digit',month:'short'});}
+setInterval(tickClock,1000);tickClock();
+
+/* ---------- LIVE SIMULATION ---------- */
+const R0=(a,b)=>a+Math.random()*(b-a);
+function pushHistory(){const R=ranked();R.forEach(x=>{const h=history[x.p.id];h.push({t:Date.now(),a:x.acuity});if(h.length>13)h.shift();});}
+function tick(){
+  PATIENTS.forEach(p=>{
+    p.map=Math.round(clamp(p.map+R0(-3,3),38,100));
+    p.hr=Math.round(clamp(p.hr+R0(-4,4),48,140));
+    p.spo2=Math.round(clamp(p.spo2+R0(-1.5,1.3),80,100));
+    p.etco2=Math.round(clamp(p.etco2+R0(-1.5,1.5),24,56));
+    p.peak=Math.round(clamp(p.peak+R0(-1,1),14,42));
+    p.uo=Math.round(clamp(p.uo+R0(-5,5),4,120));
+    p.vaso=+clamp(p.vaso+R0(-.02,.02),0,.5).toFixed(2);
+    p.ebl=Math.round(clamp(p.ebl+(p.ebl>900?R0(-10,55):R0(-8,12)),0,2600));
+    if(p.map<65)p.under=clamp(p.under+1,0,60);
+  });
+  pushHistory();render();
+}
+function setLive(on){
+  live=on;const b=document.getElementById('liveBtn');b.classList.toggle('on',on);
+  document.getElementById('liveLab').textContent=on?'Live · streaming':'Live';
+  document.getElementById('boardNote').textContent=on?'re-ordering on incoming vitals…':'ranked by AI acuity';
+  if(on)liveTimer=setInterval(tick,2200);else clearInterval(liveTimer);
+}
+document.getElementById('liveBtn').onclick=()=>setLive(!live);
+
+/* ---------- SCRIPTED EVENTS ---------- */
+function lowestStable(){return ranked().slice().reverse().find(x=>x.acuity<45)?.p||PATIENTS[PATIENTS.length-1];}
+function flash(id){const r=document.getElementById('row-'+id);if(r)r.querySelector('.pcard').animate([{boxShadow:'0 0 0 2px var(--crit)'},{boxShadow:'0 0 0 0 transparent'}],{duration:1500});}
+function event_bleed(){const p=lowestStable();p.ebl=1700;p.map=56;p.hr=120;p.uo=16;p.vaso=.18;p.under=8;p.hb=Math.max(8,p.hb-1.5);current=p.id;render();flash(p.id);}
+function event_desat(){const p=ranked().slice().reverse().find(x=>x.acuity<50&&x.p.spo2>92)?.p||PATIENTS[2];p.spo2=85;p.peak=35;p.etco2=51;p.hr=Math.min(140,p.hr+18);current=p.id;render();flash(p.id);}
+function resetSim(){PATIENTS=JSON.parse(JSON.stringify(SEED));prevAcuity={};seedHistory();if(live)setLive(false);render();}
+
+/* ---------- MASTER ---------- */
+function render(){
+  const R=ranked();renderKpis(R);renderBoard(R);renderDetail();renderBell();
+  if(document.getElementById('pop').classList.contains('show'))renderPop();
+  if(currentView==='patients')renderPatientsTable();
+  if(currentView==='alerts')renderAlertsFull();
+}
+
+seedHistory();render();renderAudit();
+current=ranked()[0].p.id;
+setView('workflow');render();
+</script>
+</body>
+</html>
